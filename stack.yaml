@@ -23,31 +23,40 @@ nix:
     - fcgi
     - zlib
 extra-deps:
-  - crypto-token-0.2.0@rev:2
+  - git: https://github.com/haskell-tls/hs-tls
+    commit: dabdcc02303fc75e166e3fd663d1b7b038c50ce6
+    subdirs:
+      - tls
+      - tls-session-manager
+  - ech-config-0.0.2
+  - crypto-token-0.2.2
   - fast-logger-3.2.8
   - crypton-asn1-encoding-0.10.0
   - crypton-asn1-parse-0.10.0
   - crypton-asn1-types-0.4.1
-  - crypton-2.1.7
-  - crypton-x509-1.9.2
-  - crypton-x509-store-1.9.0@rev:2
-  - crypton-x509-system-1.9.0
-  - crypton-x509-validation-1.9.1@rev:3
-  - hpke-0.2.1
-  - http-semantics-0.4.2
-  # TEMPORARY: http2 with confTimeout (kazu-yamamoto/http2#213), until it
-  # is released. Revert to a Hackage version before merging.
+  - crypton-2.2.7
+  - crypton-x509-1.10.3
+  - crypton-x509-store-1.10.1
+  - crypton-x509-system-1.10.1
+  - crypton-x509-validation-1.10.3
+  - hpke-0.4.0
+  # TEMPORARY: unreleased http2, quic, http3 and tls from git.
+  # Revert to Hackage versions before merging.
+  - http-semantics-0.5.0
+  - network-byte-order-0.1.10
   - git: https://github.com/kazu-yamamoto/http2
-    commit: f3f0ed5708a3b98f66a03f3057063e0c2ab8499d
-  - http3-0.1.9
+    commit: 84561470ee6efca56f77b07d6ed057bb54b070b0
+  - simple-sendfile-0.2.34
+  - git: https://github.com/kazu-yamamoto/quic
+    commit: 9e585860f64cc225d539182b55f62980e1fcdff9
+  - git: https://github.com/kazu-yamamoto/http3
+    commit: dcf5aba03566a1c0a9f3d686d194686af5ae2b1f
   - mlkem-0.2.2.0
-  - network-3.2.12.0
-  - quic-0.3.18
+  - network-3.2.16.0
+  - network-control-0.2.0
   - ram-0.22.0
   - sockaddr-0.0.1
   - time-hourglass-0.3.0
-  - tls-2.4.8
-  - tls-session-manager-0.1.0
 allow-newer: true
 allow-newer-deps:
   - http2
