@@ -422,7 +422,7 @@ mkConn tlsset set cc s params = (`E.onException` unsafeClose s) $ do
       Right bs -> switch bs
 #else
 mkConn tlsset set s params = do
-    let tm = settingsTimeout set * 1000000
+    let tm = min (maxBound `div` 1000000) (settingsTimeout set) * 1000000
     -- The first read is given up on when the deadline passes, rather than
     -- interrupted by 'timeout': an asynchronous exception does not reach a
     -- thread blocked in a socket call on Windows.
@@ -696,7 +696,7 @@ httpOverTls TLSSettings{..} set s bs0 params =
         -- connection, and a read that has to give up does so by itself.
         do
 #else
-        let tm = settingsTimeout set * 1000000
+        let tm = min (maxBound `div` 1000000) (settingsTimeout set) * 1000000
         mconn <- timeout tm $ do
 #endif
 #if MIN_VERSION_warp(3,5,0)
@@ -738,7 +738,7 @@ httpOverTls TLSSettings{..} set s bs0 params =
     -- a second, rather than waiting for that peer for ever.
     byeTimeout
         | settingsTimeout set <= 0 = 1000000
-        | otherwise = max 1 $ min 1000000 $ settingsTimeout set * 250000
+        | otherwise = min 4 (settingsTimeout set) * 250000
 #endif
     gracefulCloser
 #if MIN_VERSION_warp(3,4,21)
