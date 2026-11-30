@@ -1,5 +1,13 @@
 # ChangeLog
 
+## 3.4.20
+
+Builds with warp 3.5, handing it a `ConnMaker`.  With tls 2.6.4 or later,
+the handshake, the receive, the send and `bye` give up through tls's `*With`
+functions when the server stops or the connection times out, and
+close_notify is still sent.  A peer which closes before or during the
+handshake is reported as `ConnectionClosedByPeer`.
+
 ## 3.4.19
 
 * warp-tls: build with tls 2.6

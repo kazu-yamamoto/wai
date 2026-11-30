@@ -1,5 +1,11 @@
 # Revision history for warp-quic
 
+## 0.1.0
+
+Breaking: only `QUICSettings`, `runQUIC`, `runQUICSocket` and
+`runQUICSockets` are exported.  With http3 0.2, HTTP/3 connections are
+drained with http3's `runGracefully`.  Requires time-manager 0.5.3.
+
 ## 0.0.5
 
 A QUIC server is stopped through `settingsInstallShutdownHandler`, as a TCP

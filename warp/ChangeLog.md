@@ -8,6 +8,17 @@ caller the `()` a graceful shutdown returns.  `sendFile` and `readSendFile`
 take a `WriteBuffer`, and `runSettingsConnectionMakerSecure` is deprecated in
 favour of `runSettingsConnectionMakerSecureWith`.
 
+Also breaking: `runSettingsConnectionMakerSecure` and
+`runSettingsConnectionMakerSecureWith` take a `ConnMaker`, which closes what
+was accepted when no connection is made of it.  `settingsAccept` and
+`setAccept` are deprecated and ignored: warp accepts with network's
+`acceptWith`.  A receive given up on by the shutdown or the timeout throws
+`RecvGivenUp` rather than returning end of input.  `setManager` is deprecated:
+only `settingsTimeout` is used.  Connections still there when
+`settingsGracefulShutdownTimeout` expires are killed and given up to two
+seconds to unwind.  Requires http2 5.5, time-manager 0.5.3 and
+simple-sendfile 0.2.34.
+
 * warp: send GOAWAY on HTTP/2 connections when stopping.
   [#1169](https://github.com/yesodweb/wai/pull/1169)
 * warp: evaluate an entity-tag in If-Range.
