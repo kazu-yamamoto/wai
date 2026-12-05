@@ -526,19 +526,25 @@ forkManagedTimeoutFinally mgr timmgr label io final =
 -- @since 0.5.3
 data Managed a = Managed ThreadId (TMVar (Either SomeException a))
 
--- | Fork a managed thread whose result can be waited for with
---   'waitManaged' or 'waitManagedSTM'.
+-- | Forks a managed thread which runs the given code, and returns a
+--   t'Managed' handle to the thread.  The 'String' is the label of the
+--   thread.  The result of the code, or the exception the code ended
+--   with, can be waited for with 'waitManaged' or 'waitManagedSTM'.
 --
---   The thread does not rethrow its exception, so nothing is printed; the
---   waiter gets it instead.  The waiter never gets an asynchronous
---   exception, because it is not the waiter that was killed:
+--   The thread does not rethrow the exception, so nothing is printed;
+--   the thread waiting with 'waitManaged' and the like gets it instead.
+--   Since the waiting thread itself was not killed, an asynchronous
+--   exception which ended the code is given to the waiting thread as a
+--   synchronous one:
 --
---   * 'StoppedByThreadManager' if the manager killed the thread, or was
---     stopped before the thread started.
+--   * 'StoppedByThreadManager' if the manager sent the thread
+--     t'KilledByThreadManager', or refused the thread before it started
+--     (see 'stopAfter');
 --
---   * 'ManagedThreadKilled' if another asynchronous exception ended it.
+--   * 'ManagedThreadKilled', holding the exception, for any other
+--     asynchronous exception.
 --
---   Synchronous exceptions are given as they are.
+--   A synchronous exception is given as it is.
 --
 -- @since 0.5.3
 forkManagedResult :: ThreadManager -> String -> IO a -> IO (Managed a)
