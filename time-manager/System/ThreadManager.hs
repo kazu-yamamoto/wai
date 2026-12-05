@@ -298,21 +298,54 @@ killAll ThreadManager{..} ma = do
     let ex = KilledByThreadManager $ either Just (const Nothing) ma
     forM_ ths $ \(ManagedThread wtid ref) -> killWith wtid ref ex
 
--- | Like 'stopAfter', but the threads are told rather than killed.
+-- | Like 'stopAfter', but the threads get time to end by themselves
+-- before they are sent t'KilledByThreadManager'.  When the action ends,
+-- normally or with an exception:
 --
--- Once the action is done, the manager is stopped as by 'stopAfter', which
--- 'waitStoppingSTM' tells the threads.  They are given this many
--- microseconds to end by themselves, and only the ones still there after
--- that are killed, as the last resort.  The cleanup runs then, and as in
--- 'stopAfter', an exception from the action is rethrown after it.
+-- * the manager refuses new threads, as in 'stopAfter', and
+--   'waitStoppingSTM' succeeds;
 --
--- This is for threads of the caller's own, which wait for
--- 'waitStoppingSTM' alongside what they wait for.  Threads running code
--- which knows nothing of it are better stopped with 'stopAfter'.
+-- * 'stopGracefullyAfter' waits for at most the given number of
+--   microseconds for the threads to end by themselves;
 --
--- An exception arriving in the grace ends it: the threads still there are
--- killed then, the cleanup runs, still given the action's outcome, and that
--- exception is thrown from here in place of the action's result.
+-- * the threads still running after that are sent
+--   t'KilledByThreadManager';
+--
+-- * the cleanup runs, given the exception the action ended with, if
+--   any.  The exception is then rethrown.
+--
+-- The threads learn of the stop from 'waitStoppingSTM'.  A thread
+-- blocked on a socket, for example, passes it to @recvWith@ of the
+-- network package, which then returns @Left@:
+--
+-- > server db listenSock stop = do
+-- >     mgr <- newThreadManager
+-- >     stopGracefullyAfter mgr 5_000_000 (serve mgr) $ \_ -> do
+-- >         waitUntilAllGone mgr -- no thread uses db any more
+-- >         closeDB db
+-- >   where
+-- >     serve mgr = do
+-- >         r <- acceptWith listenSock stop
+-- >         case r of
+-- >             Left () -> return ()
+-- >             Right (sock, _) -> do
+-- >                 forkManagedFinally mgr "conn" (session mgr sock) (close sock)
+-- >                 serve mgr
+-- >     session mgr sock = do
+-- >         -- 'recvWith' returns 'Left' when 'serve' ends
+-- >         r <- recvWith sock 4096 (waitStoppingSTM mgr)
+-- >         case r of
+-- >             Left () -> return () -- the server is stopping
+-- >             Right bs
+-- >                 | BS.null bs -> return ()
+-- >                 | otherwise -> handle db sock bs >> session mgr sock
+--
+-- Threads which do not wait for 'waitStoppingSTM' are better stopped
+-- with 'stopAfter'.
+--
+-- If an exception arrives during the wait, the wait ends: the remaining
+-- threads are sent t'KilledByThreadManager', the cleanup runs, and that
+-- exception is thrown instead of the action's result.
 --
 -- @since 0.5.3
 stopGracefullyAfter
