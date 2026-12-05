@@ -518,9 +518,10 @@ forkManagedTimeoutFinally mgr timmgr label io final =
 
 ----------------------------------------------------------------
 
--- | A managed thread whose end can be waited for, like an @Async@ of the
---   async package: it holds the result, or the exception the thread ended
---   with.
+-- | A handle to a thread forked with 'forkManagedResult'.  It is used to
+--   wait for the result of the thread, or for the exception the thread
+--   ended with, like an @Async@ of the async package.  See 'waitManaged',
+--   'waitManagedSTM' and 'pollManagedSTM'.
 --
 -- @since 0.5.3
 data Managed a = Managed ThreadId (TMVar (Either SomeException a))
