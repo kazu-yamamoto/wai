@@ -363,10 +363,13 @@ stopGracefullyAfter mgr@ThreadManager{..} grace action cleanup =
         cleanup $ either Just (const Nothing) ma
         either E.throwIO (const $ either E.throwIO return ma) waited
 
--- | Succeeds once the manager has been stopped by 'stopAfter' or
---   'stopGracefullyAfter'.  A managed thread can wait for this together
---   with its own events, e.g. @waitStoppingSTM mgr \`orElse\` readTChan ch@,
---   and end by itself when this succeeds.
+-- | Waits until the action given to 'stopAfter', 'stopGracefullyAfter'
+--   or 'withThreadManager' has ended, normally or with an exception.
+--
+--   A managed thread passes 'waitStoppingSTM' to a function which gives
+--   up waiting when an STM action succeeds, such as @recvWith@ of the
+--   network package, so that the thread can end by itself.  See
+--   'stopGracefullyAfter' for an example.
 --
 -- @since 0.5.3
 waitStoppingSTM :: ThreadManager -> STM ()
