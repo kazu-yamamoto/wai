@@ -572,9 +572,15 @@ forkManagedResult mgr label io = do
                 _ -> E.toException $ ManagedThreadKilled e
         Nothing -> return e
 
--- | Given to the waiter of a 'forkManagedResult' thread when its manager
---   killed it or was stopped before it started.  This is a synchronous
---   exception, because the waiter itself was not killed.
+-- | The exception given to the thread waiting with 'waitManaged' and the
+--   like, when the manager sent the 'forkManagedResult' thread
+--   t'KilledByThreadManager', or refused the thread before the thread
+--   started (see 'stopAfter').  'StoppedByThreadManager' is a synchronous
+--   exception, because the waiting thread itself was not killed.
+--
+--   'StoppedByThreadManager' means that the work was cancelled because
+--   the manager is stopping, not that it failed.  The waiting thread
+--   usually ends too, without reporting an error.
 --
 -- @since 0.5.3
 data StoppedByThreadManager = StoppedByThreadManager
