@@ -150,19 +150,27 @@ reserveManaged ThreadManager{..} = E.mask_ $ do
     atomically $ modifyTVar' reservedPlaces (+ 1)
     Reservation <$> newIORef False
 
--- | Running the action of a thread which was reserved for, taking the
---   place kept for it: the thread records itself, so that 'stopAfter' can
---   reach it, and gives the reservation back.
+-- | Runs the given code in the calling thread as a managed thread, using
+--   a reservation made by 'reserveManaged'.  Call 'takeReservation' at
+--   the start of a thread forked after 'reserveManaged', e.g.:
 --
---   The reservation is given back only once the thread is recorded, so
---   that it is counted throughout.
---   If 'stopAfter' has already stopped the manager, the action is not run
---   and this returns immediately.
+-- > rsv <- reserveManaged mgr
+-- > _ <- myFork $ takeReservation mgr rsv code
 --
---   The reservation must be one kept by this manager.  Taking one kept by
---   another lowers this manager's count instead of that one's: the other
---   manager never reaches zero, and once this count goes negative,
---   'countManaged', 'isAllGone' and 'waitUntilAllGone' throw 'AssertionFailed'.
+--   The thread is recorded by the manager before the reservation is
+--   released, so 'countManaged' counts the thread all the time, from
+--   'reserveManaged' until the code ends.  When the code ends, the thread
+--   is removed from the manager.
+--
+--   If the manager already refuses new threads (see 'stopAfter'), the
+--   code is not run, the reservation is released, and 'takeReservation'
+--   returns immediately.
+--
+--   The reservation must be one made by the given manager.  Taking one
+--   made by another manager lowers the count of the given manager instead
+--   of the other's: the other manager never reaches zero, and once the
+--   count of the given manager goes negative, 'countManaged', 'isAllGone'
+--   and 'waitUntilAllGone' throw 'AssertionFailed'.
 takeReservation :: ThreadManager -> Reservation -> IO () -> IO ()
 takeReservation mgr rsv io = taking mgr rsv (return ()) $ \_ -> io
 
