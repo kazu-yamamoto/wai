@@ -608,8 +608,11 @@ newtype ManagedThreadKilled = ManagedThreadKilled SomeException
 
 instance Exception ManagedThreadKilled
 
--- | The thread of 'forkManagedResult', as for a last resort of the
---   caller's own.
+-- | Returns the 'ThreadId' of a thread forked with 'forkManagedResult'.
+--   The caller uses the 'ThreadId' to act on the thread directly, e.g.
+--   to stop the thread with 'killThread' apart from the manager.  Then
+--   the thread waiting with 'waitManaged' and the like gets
+--   t'ManagedThreadKilled'.
 --
 -- @since 0.5.3
 managedThreadId :: Managed a -> ThreadId
