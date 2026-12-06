@@ -451,19 +451,23 @@ forkManagedUnmaskFinally mgr label io final =
     E.mask_ $
         forkManagedByFinally mgr (\body -> void $ forkIOWithUnmask body) label io final
 
--- | Fork a managed thread with a fork of the caller's own, for a caller
---   which does not fork with 'forkIO'.  (The @warp@ library, for example,
---   forks the thread serving a connection through a function of its
---   settings, so that the user can replace it.)
+-- | Forks a managed thread with a fork function given by the caller,
+--   instead of 'forkIO'.  For example, the @warp@ library forks the
+--   thread serving a connection with a function in its settings, so that
+--   the user can replace the function.
 --
---   A place is kept for the thread before the fork, so that it counts
---   towards 'countManaged' from here rather than from the moment the
---   thread starts, and the place is given back whether the fork makes the
---   thread or throws.  A thread can belong to a manager only once at a
---   time: do not pass a fork which runs the action in the calling thread
---   from a thread this manager already owns.  A caller which forks by
---   itself can do the same with 'reserveManaged' and 'takeReservation',
---   which this is made of.
+--   'forkManagedBy' makes a reservation (see 'reserveManaged') before the
+--   fork, so 'countManaged' counts the thread from the call of
+--   'forkManagedBy', not from the moment the thread starts.  The
+--   reservation is released whether the fork function makes the thread
+--   or throws.
+--
+--   When 'forkManagedBy' is called from a thread of the same manager, the
+--   fork function must run the code in a new thread, since a manager
+--   cannot record the same thread twice.
+--
+--   A caller which forks by itself can do the same with 'reserveManaged'
+--   and 'takeReservation', which 'forkManagedBy' is made of.
 forkManagedBy
     :: ThreadManager
     -> (((forall x. IO x -> IO x) -> IO ()) -> IO a)
