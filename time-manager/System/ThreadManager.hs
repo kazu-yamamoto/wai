@@ -826,10 +826,15 @@ waitUntilAllGone tm =
     atomically $
         isAllGone tm >>= check
 
--- | 'waitUntilAllGone' for at most this many microseconds, answering
---   whether they are all gone.  The time is waited out in STM, not with a
---   timeout's asynchronous exception; the wait is interruptible all the
---   same.
+-- | Waits until all the threads of the manager have ended, for at most
+--   the given number of microseconds.  Returns 'True' if all the threads
+--   have ended, or 'False' if the time ran out.  As in 'countManaged',
+--   places kept by 'reserveManaged' are counted as threads.
+--
+--   Unlike 'waitUntilAllGone' wrapped with @timeout@,
+--   'waitUntilAllGoneFor' throws no asynchronous exception when the time
+--   runs out.  Use 'waitUntilAllGoneFor' when a thread may never end
+--   (see 'stopAfter').
 --
 -- @since 0.5.3
 waitUntilAllGoneFor :: ThreadManager -> Int -> IO Bool
