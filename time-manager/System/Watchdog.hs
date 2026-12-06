@@ -152,10 +152,13 @@ data Action
 ignore :: Action
 ignore = Ignore
 
--- | Start the timeout again with this many microseconds. Zero times out
---   at once.  A task which times out is given a quarter of the timeout,
---   from a tenth of a second to a second, to finish by itself before the
---   last resort.
+-- | Restarts the timeout with the given number of microseconds.  Zero
+--   times the task out immediately.
+--
+--   When the timeout fires, 'timedOutSTM' succeeds, and the task gets a
+--   quarter of the given time, at least 0.1 and at most 1 second, to
+--   finish by itself.  If the task has not finished by then, the last
+--   resort given to 'withWatchdog' runs.
 setTimeout :: Word64 -> Action
 setTimeout = SetTimeout
 
