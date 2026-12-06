@@ -159,13 +159,18 @@ ignore = Ignore
 setTimeout :: Word64 -> Action
 setTimeout = SetTimeout
 
--- | 'setTimeout', but asking the peer for a sign of life first: once
---   half of it has passed with nothing recorded that restarts the
---   timeout, the probe runs, once.
---   A protocol sends a PING there, whose answer the task records, so a
---   live peer never times out. The probe runs on the watchdog's thread
---   and must return at once, as 'decide' must: enqueue the PING, say.
---   A synchronous exception from it times the task out.
+-- | Restarts the timeout with the given number of microseconds, like
+--   'setTimeout', and runs the given probe once when half of that time
+--   has passed without an 'update' which restarts the timeout.  The probe
+--   asks the peer for a sign of life, e.g. by sending a PING.  When the
+--   answer arrives, the task records the answer with 'update', so a live
+--   peer does not time out.
+--
+--   The probe runs on the watchdog thread and must return immediately,
+--   like 'decide'; for example, the probe only enqueues the PING.  A
+--   synchronous exception from the probe times the task out.
+--
+-- @since 0.5.3
 setTimeoutProbing :: Word64 -> IO () -> Action
 setTimeoutProbing = SetTimeoutProbing
 
