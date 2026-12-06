@@ -131,13 +131,16 @@ newThreadManager = do
 
 ----------------------------------------------------------------
 
--- | A place kept for a thread that is not running yet.
+-- | A reservation for a thread which is about to be forked, made by
+--   'reserveManaged'.  A reservation counts as one thread in
+--   'countManaged' until the thread records itself with
+--   'takeReservation'.
 --
---   Registering a thread needs its 'ThreadId', and it is the thread
---   itself which provides it, by asking for its own.  A caller which
---   forks through a function that hands no identity back cannot do it on
---   the thread's behalf, so until the thread arrives and registers
---   itself, what is counted is the place kept for it.
+--   A reservation is needed because only the thread itself can record
+--   the thread, with its own 'ThreadId'.  A caller which forks with a
+--   function that does not return the 'ThreadId' cannot record the new
+--   thread, so the reservation keeps the new thread counted until the
+--   new thread starts.
 newtype Reservation = Reservation (IORef Bool)
 
 -- | Keeping a place for a thread about to be forked.  It counts towards
