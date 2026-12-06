@@ -186,10 +186,12 @@ unlimited = Unlimited
 abort :: Action
 abort = Abort
 
--- | Time out now.  Unlike @'setTimeout' 0@, the time the task is then
---   given to finish by itself follows the last timeout set: a quarter of
---   it, from a tenth of a second to a second, or a second if there was
---   none.
+-- | Times the task out immediately: 'timedOutSTM' succeeds.  Unlike
+--   @'setTimeout' 0@, the time which the task then gets to finish by
+--   itself is based on the last timeout set: a quarter of that timeout,
+--   at least 0.1 and at most 1 second, or 1 second if no timeout was set.
+--   If the task has not finished by then, the last resort given to
+--   'withWatchdog' runs.
 timedOut :: Action
 timedOut = TimedOut
 
