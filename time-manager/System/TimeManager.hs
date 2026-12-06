@@ -136,13 +136,22 @@ withHandle mgr onTimeout action
     | isNoManager mgr = action emptyHandle
     | otherwise = E.bracket (register mgr onTimeout) cancel action
 
--- | Registering a timeout action of killing this thread and
---   unregister its handle when the body action is killed or finished.
+-- | Runs the body with a timeout which, when it fires, runs the given
+--   timeout action and then throws 'TimeoutThread' to the calling thread.
+--   The body receives the 'Handle' of the timeout, e.g. to extend the
+--   timeout with 'tickle'.  When the body ends, the timeout is cancelled.
 --
---   'TimeoutThread' does not escape from this function, unless it is
---   called with an uninterruptible mask: if the timer fires just as the
---   body ends, the kill is waited for and caught here.  A 'TimeoutThread'
---   of an enclosing 'withHandleKillThread' is not caught.
+--   'withHandleKillThread' catches one 'TimeoutThread', and only if its
+--   own timeout fired, then returns normally, so a body cut short by the
+--   timeout looks like a body which returned.  Any other 'TimeoutThread',
+--   e.g. from an enclosing 'withHandleKillThread', is rethrown.
+--
+--   If the timeout fires just as the body ends, 'withHandleKillThread'
+--   waits for the 'TimeoutThread' and catches it, so that the exception
+--   does not arrive after 'withHandleKillThread' has returned.  Under an
+--   uninterruptible mask, 'TimeoutThread' cannot arrive, so
+--   'withHandleKillThread' does not wait, and the exception may arrive
+--   later.
 withHandleKillThread :: Manager -> TimeoutAction -> (Handle -> IO ()) -> IO ()
 withHandleKillThread mgr onTimeout action
     | isNoManager mgr = action emptyHandle
