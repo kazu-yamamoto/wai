@@ -632,7 +632,9 @@ managedThreadId (Managed tid _) = tid
 waitManagedSTM :: Managed a -> STM (Either SomeException a)
 waitManagedSTM (Managed _ var) = readTMVar var
 
--- | How a thread of 'forkManagedResult' ended, if it has.
+-- | Returns the outcome of a thread forked with 'forkManagedResult'
+--   without waiting: 'Nothing' if there is no outcome yet, or 'Just' with
+--   what 'waitManagedSTM' returns.
 --
 -- @since 0.5.3
 pollManagedSTM :: Managed a -> STM (Maybe (Either SomeException a))
