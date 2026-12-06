@@ -652,7 +652,14 @@ pollManagedSTM (Managed _ var) = tryReadTMVar var
 waitManaged :: Managed a -> IO a
 waitManaged m = waiting (waitManagedSTM m) >>= either E.throwIO return
 
--- | 'waitEitherManagedSTM' in 'IO', waiting as 'waitManaged' does.
+-- | Waits until one of two threads forked with 'forkManagedResult' has an
+--   outcome.  Returns 'Left' with the result of the code of the thread of
+--   the first argument, or 'Right' with that of the second, or throws the
+--   exception the code ended with, similar to @waitEither@ of the async
+--   package.  If both threads have an outcome, the first argument's is
+--   taken.
+--
+--   As with 'waitManaged', the exception thrown is always synchronous.
 --
 -- @since 0.5.3
 waitEitherManaged :: Managed a -> Managed b -> IO (Either a b)
