@@ -589,9 +589,18 @@ data ManagedThreadStopped = ManagedThreadStopped
 
 instance Exception ManagedThreadStopped
 
--- | Given to the waiter of a 'forkManagedResult' thread when another
---   asynchronous exception ended it.  This is a synchronous exception,
---   because the waiter itself was not killed.
+-- | The exception given to the thread waiting with 'waitManaged' and the
+--   like, when the code of a 'forkManagedResult' thread did not complete
+--   because of an asynchronous exception from elsewhere than the
+--   manager, e.g. 'killThread' with 'managedThreadId', or a heap
+--   overflow.  t'ManagedThreadKilled' holds that asynchronous exception.
+--   t'ManagedThreadKilled' is a synchronous exception, because the
+--   waiting thread itself was not killed.
+--
+--   t'ManagedThreadKilled' means that the work failed, not that the
+--   manager is stopping.  The waiting thread treats
+--   t'ManagedThreadKilled' as an error, looking at the asynchronous
+--   exception held if needed.  Compare t'ManagedThreadStopped'.
 --
 -- @since 0.5.3
 newtype ManagedThreadKilled = ManagedThreadKilled SomeException
