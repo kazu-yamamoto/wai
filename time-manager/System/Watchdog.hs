@@ -134,7 +134,9 @@ class WatchdogFor a where
     --   A synchronous exception from it times the task out.
     decide :: Maybe (ContextFor a) -> ContextFor a -> IO Action
 
--- | What the watchdog does with the timeout it is running.
+-- | What 'decide' answers: what the watchdog does with the timeout of
+--   the task.  An 'Action' is made with 'ignore', 'setTimeout',
+--   'setTimeoutProbing', 'unlimited', 'abort' or 'timedOut'.
 data Action
     = Ignore
     | -- | In microseconds.
