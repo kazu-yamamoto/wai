@@ -866,7 +866,7 @@ waitUntilAllGone tm =
 -- | Waits until all the threads of the manager have ended, for at most
 --   the given number of microseconds.  Returns 'True' if all the threads
 --   have ended, or 'False' if the time ran out.  As in 'countManaged',
---   places kept by 'reserveManaged' are counted as threads.
+--   reservations made by 'reserveManaged' are counted as threads.
 --
 --   Unlike 'waitUntilAllGone' wrapped with @timeout@,
 --   'waitUntilAllGoneFor' throws no asynchronous exception when the time
