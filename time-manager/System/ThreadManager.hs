@@ -400,14 +400,15 @@ waitStoppingSTM ThreadManager{..} = readTVar managerStopped >>= check
 
 ----------------------------------------------------------------
 
--- | Fork a managed thread.
+-- | Forks a managed thread which runs the given code.  The thread is
+--   removed from the manager when the code ends, normally or with an
+--   exception.  An exception from the code ends the thread as with
+--   'forkIO', except a t'KilledByThreadManager' from the manager, which
+--   ends the thread quietly.
 --
--- A place is kept for the thread before it is forked, so that it counts
--- towards 'countManaged' from this call rather than from the moment the
--- run-time system gives the thread its first step.  The thread adds
--- itself to the manager's queue as the first thing it does, takes the
--- place over, and is removed again when it terminates (normally or
--- abnormally).
+--   'forkManaged' makes a reservation (see 'reserveManaged') before the
+--   fork, so 'countManaged' counts the thread from the call of
+--   'forkManaged', not from the moment the thread starts.
 forkManaged
     :: ThreadManager
     -> String
