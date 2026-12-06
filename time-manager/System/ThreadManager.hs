@@ -143,11 +143,16 @@ newThreadManager = do
 --   new thread starts.
 newtype Reservation = Reservation (IORef Bool)
 
--- | Keeping a place for a thread about to be forked.  It counts towards
---   'countManaged' from here, so that a manager stopped in between does
---   not see a connection that has been accepted as one that is gone.
---   A place that is never taken is never given back, so a caller which
---   reserves and then fails to fork leaves the manager counting it.
+-- | Makes a reservation for a thread about to be forked (see
+--   t'Reservation').  From the call of 'reserveManaged', 'countManaged'
+--   counts the reservation as a thread, so a caller which waits for all
+--   the threads to end, e.g. with 'waitUntilAllGone', also waits for the
+--   thread being forked.  Pass the reservation to 'takeReservation' in
+--   the new thread.
+--
+--   A reservation which is never taken is never released, so if the fork
+--   fails after 'reserveManaged', the manager keeps counting the
+--   reservation.
 reserveManaged :: ThreadManager -> IO Reservation
 reserveManaged ThreadManager{..} = E.mask_ $ do
     atomically $ modifyTVar' reservedPlaces (+ 1)
