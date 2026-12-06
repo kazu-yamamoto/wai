@@ -176,12 +176,19 @@ release ThreadManager{..} (Reservation ref) = E.mask_ $ do
 
 ----------------------------------------------------------------
 
--- | The exception a manager kills its threads with.  A thread killed by
---   its own manager ends without rethrowing it.  If the exception comes
---   from anywhere else, it is rethrown like any other exception.
+-- | The asynchronous exception which a manager sends to its threads to
+--   stop them: when the action given to 'stopAfter', 'stopGracefullyAfter'
+--   or 'withThreadManager' ends, and when the timeout of
+--   'forkManagedTimeout' fires.
 --
---   @Just e@ means that the action given to 'stopAfter' (or a function
---   built on it) ended with the exception @e@.
+--   A thread which receives t'KilledByThreadManager' from its own manager
+--   ends quietly: the exception is not rethrown, so nothing is printed.
+--   A t'KilledByThreadManager' from elsewhere, e.g. from another manager,
+--   is rethrown like any other exception.
+--
+--   @Just e@ means that the action given to 'stopAfter' and the like
+--   ended with the exception @e@.  'Nothing' means that the action ended
+--   normally, or that the timeout fired.
 data KilledByThreadManager = KilledByThreadManager (Maybe SomeException)
     deriving (Show)
 
