@@ -495,12 +495,18 @@ forkManagedByFinally mgr fork label io final =
     E.bracketOnError (reserveManaged mgr) (release mgr) $ \rsv ->
         fork $ \unmask -> managed mgr rsv label final $ \_ -> io unmask
 
--- | Fork a managed thread with a handle created by a timeout manager.
+-- | Forks a managed thread with a timeout.  The timeout is registered
+--   with the given time manager ('T.Manager'), and the code receives the
+--   'T.Handle' of the timeout, e.g. to extend the timeout with
+--   'T.tickle'.  When the timeout fires, the thread is sent
+--   t'KilledByThreadManager' with 'Nothing'.  When the code ends, the
+--   timeout is cancelled.
 --
---   The time manager ('T.Manager') is the caller's, since t'ThreadManager'
---   has none: owning a thread and timing it out are separate things.
---   This function takes both so that the timeout and 'stopAfter' kill the
---   thread at most once, and not after its cleanup has started.
+--   The time manager is the caller's, since a t'ThreadManager' has none:
+--   managing a thread and timing it out are separate things.
+--   'forkManagedTimeout' takes both so that the timeout and 'stopAfter'
+--   send t'KilledByThreadManager' to the thread at most once, and not
+--   after the cleanup of the thread has started.
 forkManagedTimeout
     :: ThreadManager
     -> T.Manager
