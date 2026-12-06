@@ -884,14 +884,16 @@ waitUntilAllGoneFor tm us = do
 isAllGone :: ThreadManager -> STM Bool
 isAllGone tm = (== 0) <$> countManaged tm
 
--- | STM action for how many threads are managed, counting the places
---   kept by 'reserveManaged' for threads which have not started, and the
---   threads 'stopAfter' has stopped which have not ended yet.
+-- | Returns the number of the threads of the manager.  The number
+--   includes reservations made by 'reserveManaged' for threads which have
+--   not started yet, and threads which were sent t'KilledByThreadManager'
+--   but have not ended yet.
 --
---   Throws 'AssertionFailed' if the count of places has gone negative,
---   which happens when a reservation is taken by a manager other than the
---   one that kept it.  A mistake of that kind which does not drive the
---   count negative goes unnoticed.
+--   Throws 'AssertionFailed' if the number of reservations has gone
+--   negative, which happens when a reservation is taken with a manager
+--   other than the one which made the reservation (see
+--   'takeReservation').  Such a mistake goes unnoticed while the number
+--   stays non-negative.
 countManaged :: ThreadManager -> STM Int
 countManaged ThreadManager{..} = do
     places <- readTVar reservedPlaces
