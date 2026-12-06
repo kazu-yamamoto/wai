@@ -846,15 +846,18 @@ clear
 clear ThreadManager{..} (n, _) =
     atomically $ modifyTVar' managedThreads $ Map.delete n
 
--- | Wait until all managed threads are finished.
+-- | Waits until all the threads of the manager have ended.  As in
+--   'countManaged', reservations made by 'reserveManaged' are counted as
+--   threads.
 --
---   After 'stopAfter' this waits for the threads it stopped to end, not
---   merely for them to have been told.  See there for the thread that
---   never ends.
+--   After 'stopAfter', 'waitUntilAllGone' waits until the threads which
+--   were sent t'KilledByThreadManager' have ended, not only until the
+--   threads have received the exception.
 --
---   A place kept by 'reserveManaged' and never taken is never given back,
---   so this never returns for a caller which reserves and then fails to
---   fork.
+--   'waitUntilAllGone' never returns if a thread never ends (see
+--   'stopAfter'), or if a reservation is never taken (see
+--   'reserveManaged').  To wait for a limited time, use
+--   'waitUntilAllGoneFor'.
 waitUntilAllGone :: ThreadManager -> IO ()
 waitUntilAllGone tm =
     atomically $
