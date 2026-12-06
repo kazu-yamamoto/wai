@@ -640,8 +640,13 @@ waitManagedSTM (Managed _ var) = readTMVar var
 pollManagedSTM :: Managed a -> STM (Maybe (Either SomeException a))
 pollManagedSTM (Managed _ var) = tryReadTMVar var
 
--- | Waits for a 'forkManagedResult' thread to end, and returns its result
---   or throws its exception, similar to @wait@ of the async package.
+-- | Waits for the outcome of a thread forked with 'forkManagedResult',
+--   and returns the result of the code, or throws the exception the code
+--   ended with, similar to @wait@ of the async package.
+--
+--   The exception thrown is always synchronous (see 'forkManagedResult'),
+--   so catching the exception does not swallow an asynchronous exception
+--   sent to the waiting thread.
 --
 -- @since 0.5.3
 waitManaged :: Managed a -> IO a
