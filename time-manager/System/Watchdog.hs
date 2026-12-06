@@ -258,18 +258,17 @@ decided wd = do
 
 ----------------------------------------------------------------
 
--- | Handing the task to another owner, which supervises what
---   follows with a watchdog of its own. Equivalent to 'abort'ing the
---   watchdog.
+-- | Stops watching the task, so that another owner can supervise the
+--   task with a watchdog of its own.  The same as 'decide' answering
+--   'abort'.
 --
---   This watchdog stops: its thread ends, 'timedOutSTM' never succeeds
---   again, and the last resort given to 'withWatchdog' is not started
---   from here on, because a decision about a task this watchdog no longer
---   watches is no use.  One already started may still land, inside
---   'withWatchdog', which waits for it.  'update'ing afterwards does
---   nothing.
+--   After 'handOver', the watchdog thread ends, 'timedOutSTM' never
+--   succeeds again, 'update' does nothing, and the last resort given to
+--   'withWatchdog' is not started any more.  A last resort which has
+--   already started may still run; 'withWatchdog' waits for the last
+--   resort to finish.
 --
---   There is no way back. Once a task is handed over, it's done.
+--   A watchdog cannot watch the task again after 'handOver'.
 handOver :: Watchdog a -> IO ()
 handOver wd = atomically $ writeTVar (wdHandedOver wd) True
 
