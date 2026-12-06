@@ -57,7 +57,7 @@ import System.ThreadManager (
     forkManagedUnmaskFinally,
     forkManagedResult,
     ManagedThreadKilled (..),
-    StoppedByThreadManager (..),
+    ManagedThreadStopped (..),
     managedThreadId,
     newThreadManager,
     pollManagedSTM,
@@ -172,7 +172,7 @@ main = hspec $ do
             m <- withThreadManager 1_000_000 $ \tm -> forkManagedResult tm "probe" $ threadDelay 10_000_000
             -- Killed and waited for by then.
             r <- atomically $ pollManagedSTM m
-            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe StoppedByThreadManager)) (const False)) r
+            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False)) r
                 `shouldBe` Just True
 
         it "hands its waiter someone else's kill as a synchronous exception" $ do
@@ -229,7 +229,7 @@ main = hspec $ do
             threadDelay 50_000
             stopAfter tm (return ()) $ \_ -> return ()
             r <- Timeout.timeout 1_000_000 $ atomically $ waitManagedSTM m
-            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe StoppedByThreadManager)) (const False)) r
+            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False)) r
                 `shouldBe` Just True
 
         it "ends a thread the stopped manager does not run" $ do
@@ -237,7 +237,7 @@ main = hspec $ do
             stopAfter tm (return ()) $ \_ -> return ()
             m <- forkManagedResult tm "probe" $ return ()
             r <- Timeout.timeout 1_000_000 $ atomically $ waitManagedSTM m
-            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe StoppedByThreadManager)) (const False)) r
+            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False)) r
                 `shouldBe` Just True
 
     describe "ThreadManager, stopped with a grace" $ do
@@ -350,7 +350,7 @@ main = hspec $ do
             t1 <- getMonotonicTimeNSec
             (t1 - t0) `shouldSatisfy` (< 500_000_000)
             r <- atomically $ waitManagedSTM m
-            either (isJust . (E.fromException :: E.SomeException -> Maybe StoppedByThreadManager)) (const False) r
+            either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False) r
                 `shouldBe` True
             putMVar release ()
 

@@ -42,7 +42,7 @@ module System.ThreadManager (
     -- * Results
     Managed,
     forkManagedResult,
-    StoppedByThreadManager (..),
+    ManagedThreadStopped (..),
     ManagedThreadKilled (..),
     managedThreadId,
     waitManagedSTM,
@@ -537,7 +537,7 @@ data Managed a = Managed ThreadId (TMVar (Either SomeException a))
 --   exception which ended the code is given to the waiting thread as a
 --   synchronous one:
 --
---   * 'StoppedByThreadManager' if the manager sent the thread
+--   * t'ManagedThreadStopped' if the manager sent the thread
 --     t'KilledByThreadManager', or refused the thread before it started
 --     (see 'stopAfter');
 --
@@ -551,7 +551,7 @@ forkManagedResult :: ThreadManager -> String -> IO a -> IO (Managed a)
 forkManagedResult mgr label io = do
     var <- newEmptyTMVarIO
     let put = atomically . void . tryPutTMVar var
-        stopped = put $ Left $ E.toException StoppedByThreadManager
+        stopped = put $ Left $ E.toException ManagedThreadStopped
     -- Masked except during the action, so that a kill cannot arrive after
     -- the action ends but before its result is stored.  The action runs
     -- with the caller's masking state, as in async.
@@ -568,25 +568,25 @@ forkManagedResult mgr label io = do
         Just (E.SomeAsyncException _) -> do
             k <- readIORef ref
             return $ case (E.fromException e, k) of
-                (Just (KilledByThreadManager _), Killing _) -> E.toException StoppedByThreadManager
+                (Just (KilledByThreadManager _), Killing _) -> E.toException ManagedThreadStopped
                 _ -> E.toException $ ManagedThreadKilled e
         Nothing -> return e
 
 -- | The exception given to the thread waiting with 'waitManaged' and the
 --   like, when the manager sent the 'forkManagedResult' thread
 --   t'KilledByThreadManager', or refused the thread before the thread
---   started (see 'stopAfter').  'StoppedByThreadManager' is a synchronous
+--   started (see 'stopAfter').  t'ManagedThreadStopped' is a synchronous
 --   exception, because the waiting thread itself was not killed.
 --
---   'StoppedByThreadManager' means that the work was cancelled because
+--   t'ManagedThreadStopped' means that the work was cancelled because
 --   the manager is stopping, not that it failed.  The waiting thread
 --   usually ends too, without reporting an error.
 --
 -- @since 0.5.3
-data StoppedByThreadManager = StoppedByThreadManager
+data ManagedThreadStopped = ManagedThreadStopped
     deriving (Show)
 
-instance Exception StoppedByThreadManager
+instance Exception ManagedThreadStopped
 
 -- | Given to the waiter of a 'forkManagedResult' thread when another
 --   asynchronous exception ended it.  This is a synchronous exception,
