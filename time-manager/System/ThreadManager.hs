@@ -573,14 +573,15 @@ forkManagedResult mgr label io = do
         Nothing -> return e
 
 -- | The exception given to the thread waiting with 'waitManaged' and the
---   like, when the manager sent the 'forkManagedResult' thread
+--   like, when the code of a 'forkManagedResult' thread did not complete
+--   because of the manager: the manager sent the thread
 --   t'KilledByThreadManager', or refused the thread before the thread
 --   started (see 'stopAfter').  t'ManagedThreadStopped' is a synchronous
 --   exception, because the waiting thread itself was not killed.
 --
---   t'ManagedThreadStopped' means that the work was cancelled because
---   the manager is stopping, not that it failed.  The waiting thread
---   usually ends too, without reporting an error.
+--   t'ManagedThreadStopped' means that the manager is stopping, not that
+--   the work failed.  The waiting thread usually ends too, without
+--   reporting an error.  Compare t'ManagedThreadKilled'.
 --
 -- @since 0.5.3
 data ManagedThreadStopped = ManagedThreadStopped
