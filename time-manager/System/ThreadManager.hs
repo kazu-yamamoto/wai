@@ -618,8 +618,15 @@ instance Exception ManagedThreadKilled
 managedThreadId :: Managed a -> ThreadId
 managedThreadId (Managed tid _) = tid
 
--- | Succeeding with how a thread of 'forkManagedResult' ended, once
---   it has.
+-- | Waits for the outcome of a thread forked with 'forkManagedResult',
+--   and returns 'Right' with the result of the code, or 'Left' with the
+--   exception the code ended with.  An asynchronous exception is given
+--   as t'ManagedThreadStopped' or t'ManagedThreadKilled' (see
+--   'forkManagedResult').
+--
+--   Unlike 'waitManaged', 'waitManagedSTM' does not throw the exception.
+--   Since 'waitManagedSTM' is an STM action, it can be combined with
+--   other STM actions.
 --
 -- @since 0.5.3
 waitManagedSTM :: Managed a -> STM (Either SomeException a)
