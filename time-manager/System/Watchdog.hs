@@ -276,15 +276,21 @@ handOver wd = atomically $ writeTVar (wdHandedOver wd) True
 
 data Event = Stop | Changed | Expired
 
--- | Supervising a body with the watchdog thread, once for each
---   watchdog.
+-- | Runs the body while a watchdog thread watches the task.  The
+--   watchdog thread calls 'decide' at the start and whenever the task
+--   records a change with 'update', and ends when the body ends.  Call
+--   'withWatchdog' only once for each watchdog.
 --
---   If the task has not finished by itself a while after it timed
---   out, the second argument is run as the last resort, typically
---   throwing an exception to the thread running the body.  One under way
---   as the body ends is waited for here, and what it throws is thrown
---   from here, even after a body which returned, unless this is called
---   uninterruptibly masked: then it is not waited for.
+--   If the task has not finished by itself in the time it gets after a
+--   timeout (see 'setTimeout'), the watchdog thread runs the last resort,
+--   the second argument, which typically throws an exception to the
+--   thread running the body.
+--
+--   If the last resort is running when the body ends, 'withWatchdog'
+--   waits for the last resort to finish, and the exception which the
+--   last resort throws to the calling thread is thrown from
+--   'withWatchdog', even if the body returned.  Under an uninterruptible
+--   mask, 'withWatchdog' does not wait for the last resort.
 withWatchdog :: WatchdogFor a => Watchdog a -> IO () -> IO b -> IO b
 withWatchdog wd lastResort body = E.mask $ \restore -> do
     done <- newTVarIO False
