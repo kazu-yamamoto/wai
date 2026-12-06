@@ -672,8 +672,16 @@ waitEitherManaged a b = waiting $ waitEitherManagedSTM a b
 waiting :: STM a -> IO a
 waiting stm = atomically stm `E.catch` \E.BlockedIndefinitelyOnSTM -> atomically stm
 
--- | The first of two threads of 'forkManagedResult' to end, its
---   exception thrown on, as @waitEitherSTM@ of the async package.
+-- | Waits until one of two threads forked with 'forkManagedResult' has an
+--   outcome.  Returns 'Left' with the result of the code of the thread of
+--   the first argument, or 'Right' with that of the second, or throws the
+--   exception the code ended with, similar to @waitEitherSTM@ of the async
+--   package.  If both threads have an outcome, the first argument's is
+--   taken.
+--
+--   'waitEitherManagedSTM' is the STM version of 'waitEitherManaged', and
+--   can be combined with other STM actions.  The exception is thrown with
+--   'throwSTM'.
 --
 -- @since 0.5.3
 waitEitherManagedSTM :: Managed a -> Managed b -> STM (Either a b)
