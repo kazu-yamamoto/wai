@@ -70,7 +70,7 @@ registerTimeout _ us action = do
             else do
                 -- Round up, so that a deadline under a microsecond away
                 -- is still waited for rather than busy looped on.
-                let us' = fromIntegral ((deadline - now + 999) `div` 1_000)
+                let us' = fromIntegral ((deadline - now - 1) `div` 1_000 + 1)
                 stop <- sleep us' cancelled
                 unless stop $ wait ref st cancelled
     -- Whether it was cancelled.
@@ -99,8 +99,13 @@ unregisterTimeout _ (TimeoutKey _ st cancelled tid) = do
             then atomically $ writeTVar cancelled True
             else killThread tid
 
+-- | The time the given microseconds after now, in nanoseconds.  A time
+--   which does not fit is 'maxBound' instead of wrapping around.
 deadlineIn :: Int -> IO Word64
 deadlineIn us = do
     now <- getMonotonicTimeNSec
-    -- Clamped, so that a huge timeout does not wrap into the past.
-    pure $ now + min (maxBound `div` 2_000) (fromIntegral (max 0 us)) * 1_000
+    let us' = fromIntegral (max 0 us)
+    pure $
+        if us' >= (maxBound - now) `div` 1_000
+            then maxBound
+            else now + us' * 1_000
