@@ -59,10 +59,11 @@
 -- timeout it is waiting out (capped at one second), so a timeout may fire
 -- up to that much late, never early.
 --
--- A timeout is meant for a peer that is gone or does not send what it
--- owes, not for one that is merely slow. Where the protocol has a ping,
--- 'setTimeoutProbing' asks a quiet peer for a sign of life before giving
--- up on it.
+-- A timeout is for detecting a peer which is gone or has stopped
+-- sending, not for cutting off a peer which is alive but slow. If the
+-- protocol has a ping, use 'setTimeoutProbing': the watchdog pings a
+-- quiet peer when half of the timeout has passed, and a peer which
+-- answers does not time out.
 module System.Watchdog (
     -- * A watchdog, and what it watches
     Watchdog,
