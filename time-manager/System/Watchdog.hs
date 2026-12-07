@@ -327,35 +327,36 @@ watchdog wd lastResort done = do
     action <- deciding Nothing curr
     loop n curr action Nothing Nothing Nothing
   where
-    -- A 'decide' or a probe which fails times the task out, rather than
-    -- ending the supervision unseen.
+    -- A failing 'decide' or probe times the task out, instead of silently
+    -- ending the supervision.
     deciding mprev curr = decide mprev curr `E.catch` failed TimedOut
     failed :: x -> E.SomeException -> IO x
     failed x e = case E.fromException e of
         Just (E.SomeAsyncException _) -> E.throwIO e
         Nothing -> return x
 
-    -- Applying what 'decide' answered, then waiting for what happens next.
+    -- Applies the action which 'decide' returned, then waits for the next
+    -- event.
     loop _ _ Abort _ _ _ = handOver wd
-    -- Not waited for: a change winning that wait would put it off.
+    -- 'TimedOut' expires the task immediately, without going through
+    -- 'wait': a change arriving during that wait would delay the expiry.
     loop _ _ TimedOut budget _ _ = expire budget
     loop n prev action budget0 deadline0 probe0 = do
         (budget, deadline, probe) <- apply action budget0 deadline0 probe0
         wait n prev budget deadline probe
 
-    -- Waiting for the task to move, or the time to come: the probe's if
-    -- one is due, which comes before the deadline, or the deadline's.
+    -- Waits for a change, or for the time of the probe if one is due (it
+    -- comes before the deadline), or else for the deadline.
     wait n prev budget deadline probe = do
         ev <- waitFor (Just n) =<< remaining (maybe deadline (Just . fst) probe)
         case ev of
             Stop -> return ()
             Expired -> fire n prev budget deadline probe
             Changed -> do
-                -- However busy the task is, look at it once per
-                -- interval at most: recording costs a write to a 'TVar'
-                -- and nothing else, and what the task has settled
-                -- on is what 'decide' is asked about.  The changes are not
-                -- waited for here, or the first of them would end the wait.
+                -- 'decide' is called at most once per interval, however
+                -- often the task records: 'update' only writes a 'TVar',
+                -- and 'decide' sees the latest record.  This wait ignores
+                -- changes, or the next change would end it immediately.
                 quiet <- waitFor Nothing $ Just $ interval budget
                 case quiet of
                     Stop -> return ()
@@ -369,7 +370,7 @@ watchdog wd lastResort done = do
                             Ignore | late -> fire n' curr budget deadline probe
                             _ -> loop n' curr action' budget deadline probe
 
-    -- The time has come: the probe's if one is due, or the deadline's.
+    -- The time has come: runs the probe if one is due, or else times out.
     fire n prev budget deadline (Just (_, run)) = do
         ok <- (True <$ run) `E.catch` failed False
         if ok
@@ -379,10 +380,9 @@ watchdog wd lastResort done = do
 
     expire budget = do
         atomically $ writeTVar (wdTimedOut wd) True
-        -- The same interval is how long the task is given
-        -- to finish by itself before it is given up on, whatever it
-        -- does meanwhile: a tenth of a second at least, or a zero
-        -- or tiny timeout would leave it next to none.
+        -- The task then has the same interval to finish by itself,
+        -- whatever it does meanwhile.  At least a tenth of a second, so
+        -- that a zero or tiny timeout still leaves it some time.
         quiet <- waitFor Nothing $ Just $ max 100_000 $ interval budget
         case quiet of
             Stop -> return ()
