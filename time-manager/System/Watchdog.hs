@@ -400,15 +400,18 @@ watchdog wd lastResort done = do
         return $ case action of
             Ignore -> (budget, deadline, probe)
             Unlimited -> (budget, Nothing, Nothing)
-            SetTimeout us -> (Just us, Just $ now + ns us, Nothing)
+            SetTimeout us -> (Just us, Just $ after now us, Nothing)
             SetTimeoutProbing us run ->
-                (Just us, Just $ now + ns us, Just (now + ns us `div` 2, run))
+                (Just us, Just $ after now us, Just (after now (us `div` 2), run))
             TimedOut -> (budget, Just now, Nothing)
             Abort -> (budget, deadline, probe)
 
-    -- Microseconds in nanoseconds, kept from wrapping around.
-    ns :: Word64 -> Word64
-    ns us = min us (maxBound `div` 4000) * 1000
+    -- The time the given microseconds after now, in nanoseconds.  A time
+    -- which does not fit is 'maxBound' instead of wrapping around.
+    after :: Word64 -> Word64 -> Word64
+    after now us
+        | us >= (maxBound - now) `div` 1000 = maxBound
+        | otherwise = now + us * 1000
 
     -- A quarter of what is being waited out, capped at one second, and
     -- one second when nothing is.  In microseconds.
