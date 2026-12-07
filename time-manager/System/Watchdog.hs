@@ -363,12 +363,16 @@ watchdog wd lastResort done = do
                     _ -> do
                         Recorded n' curr <- readTVarIO $ wdRecorded wd
                         action' <- deciding (Just prev) curr
-                        -- A change which does not count, once the time
-                        -- has come, is no reason to wait again.
-                        late <- passed $ maybe deadline (Just . fst) probe
+                        let loopAgain = loop n' curr action' budget deadline probe
                         case action' of
-                            Ignore | late -> fire n' curr budget deadline probe
-                            _ -> loop n' curr action' budget deadline probe
+                            -- If the time has passed and the change does
+                            -- not count, do not wait again.
+                            Ignore -> do
+                                late <- passed $ maybe deadline (Just . fst) probe
+                                if late
+                                    then fire n' curr budget deadline probe
+                                    else loopAgain
+                            _ -> loopAgain
 
     -- The time has come: runs the probe if one is due, or else times out.
     fire n prev budget deadline (Just (_, run)) = do
