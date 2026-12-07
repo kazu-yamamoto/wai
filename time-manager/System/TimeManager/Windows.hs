@@ -10,9 +10,9 @@
 --   With @-threaded@ it waits in STM, and a cancel tells it; without,
 --   'registerDelay' is missing, so it sleeps and a cancel kills it.
 module System.TimeManager.Windows (
-    Manager,
+    TimerManager,
     TimeoutKey,
-    getSystemManager,
+    getSystemTimerManager,
     registerTimeout,
     unregisterTimeout,
     updateTimeout,
@@ -26,11 +26,12 @@ import Data.Word (Word64)
 import GHC.Clock (getMonotonicTimeNSec)
 import GHC.Conc.Sync (labelThread)
 
--- | There is nothing to keep: each timeout is its own thread.
-data Manager = Manager
+-- | There is nothing to keep: each timeout is its own thread.  The names
+--   are those of @GHC.Event@, so that either can be imported as the same.
+data TimerManager = TimerManager
 
-getSystemManager :: IO Manager
-getSystemManager = pure Manager
+getSystemTimerManager :: IO TimerManager
+getSystemTimerManager = pure TimerManager
 
 -- | A registered timeout.  The deadline is read by the thread rather
 --   than captured, so that 'updateTimeout' does not have to replace it.
@@ -45,7 +46,7 @@ instance Eq TimeoutKey where
 data State = Waiting | Running | Cancelled
 
 -- | Run the action once the given number of microseconds has passed.
-registerTimeout :: Manager -> Int -> IO () -> IO TimeoutKey
+registerTimeout :: TimerManager -> Int -> IO () -> IO TimeoutKey
 registerTimeout _ us action = do
     ref <- newIORef =<< deadlineIn us
     st <- newIORef Waiting
@@ -82,13 +83,13 @@ registerTimeout _ us action = do
         | otherwise = False <$ threadDelay us'
 
 -- | Move the deadline the given number of microseconds into the future.
-updateTimeout :: Manager -> TimeoutKey -> Int -> IO ()
+updateTimeout :: TimerManager -> TimeoutKey -> Int -> IO ()
 updateTimeout _ (TimeoutKey ref _ _ _) us = writeIORef ref =<< deadlineIn us
 
 -- | Cancel the timeout.  An action which has started is left to finish.
 --   The waiting thread is told, or without @-threaded@ killed: it is
 --   always unmasked.
-unregisterTimeout :: Manager -> TimeoutKey -> IO ()
+unregisterTimeout :: TimerManager -> TimeoutKey -> IO ()
 unregisterTimeout _ (TimeoutKey _ st cancelled tid) = do
     waiting <- atomicModifyIORef' st $ \case
         Waiting -> (Cancelled, True)

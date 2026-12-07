@@ -466,11 +466,7 @@ withTimer :: Maybe Int -> (STM () -> IO a) -> IO a
 withTimer Nothing body = body retry
 withTimer (Just t) body = do
     var <- newTVarIO False
-#if defined(mingw32_HOST_OS)
-    mgr <- EV.getSystemManager
-#else
     mgr <- EV.getSystemTimerManager
-#endif
     E.bracket
         (EV.registerTimeout mgr t $ atomically $ writeTVar var True)
         (EV.unregisterTimeout mgr)
