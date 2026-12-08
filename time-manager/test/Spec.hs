@@ -153,7 +153,10 @@ main = hspec $ do
             tm <- newThreadManager
             m <- forkManagedResult tm "probe" $ return (42 :: Int)
             r <- atomically $ waitManagedSTM m
-            either (const Nothing) Just r `shouldBe` Just 42
+            -- 'SomeException' has no 'Eq', so not 'shouldBe' on 'r'.
+            case r of
+                Right x -> x `shouldBe` 42
+                Left e -> expectationFailure $ show e
             waitUntilAllGoneFor tm 1_000_000 `shouldReturn` True
 
         it "keeps what the thread threw, and does not throw it on" $ do
