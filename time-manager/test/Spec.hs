@@ -264,14 +264,15 @@ main = hspec $ do
             waitUntilAllGoneFor tm 1_000_000 `shouldReturn` True
 
         it "runs the cleanup and rethrows when the action throws" $ do
+            let action = userError "action"
             tm <- newThreadManager
             cleaned <- newEmptyMVar
             r <-
                 E.try $
-                    stopGracefullyAfter tm 100_000 (throwIO $ userError "action") $
-                        putMVar cleaned . fmap show
-            either (\(E.SomeException _) -> True) (const False) r `shouldBe` True
-            takeMVar cleaned `shouldReturn` Just (show $ userError "action")
+                    stopGracefullyAfter tm 100_000 (throwIO action >> return ()) $
+                        putMVar cleaned
+            r `shouldHaveBeenStoppedBy` (== action)
+            (>>= E.fromException) <$> takeMVar cleaned `shouldReturn` Just action
 
         it "is ended by an exception in the grace, killing and cleaning up first" $ do
             tm <- newThreadManager
