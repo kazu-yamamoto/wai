@@ -260,7 +260,7 @@ main = hspec $ do
             t0 <- getMonotonicTimeNSec
             stopGracefullyAfter tm 200_000 (return ()) $ \_ -> return ()
             t1 <- getMonotonicTimeNSec
-            (t1 - t0) `shouldSatisfy` (>= 150_000_000)
+            (t1 - t0) `shouldSatisfy` (>= 200_000_000)
             waitUntilAllGoneFor tm 1_000_000 `shouldReturn` True
 
         it "runs the cleanup and rethrows when the action throws" $ do
