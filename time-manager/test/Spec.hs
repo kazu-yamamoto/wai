@@ -196,7 +196,8 @@ main = hspec $ do
                 _ -> expectationFailure "not handed as ManagedThreadKilled"
             waitUntilAllGoneFor tm 1_000_000 `shouldReturn` True
 
-        -- The waiter was not killed, so it is not handed the kill as one.
+        -- The thread gets 'KilledByThreadManager', but the waiter was not
+        -- killed, so it is handed the synchronous 'ManagedThreadStopped'.
         it "does not hand its waiter the kill of the manager's" $ do
             tm <- newThreadManager
             m <- forkManagedResult tm "probe" $ threadDelay 10_000_000
@@ -204,7 +205,9 @@ main = hspec $ do
             stopAfter tm (return ()) $ \_ -> return ()
             r <- E.try $ waitManaged m
             case r of
-                Left e -> isAsyncException' e `shouldBe` False
+                Left e
+                    | Just ManagedThreadStopped <- E.fromException e -> return ()
+                    | otherwise -> expectationFailure $ show e
                 Right () -> expectationFailure "returned"
 
         it "runs the thread in the caller's masking state" $ do
@@ -757,9 +760,6 @@ probing answers = do
     r <- withWatchdog wd (return ()) $
         Timeout.timeout 1_000_000 $ atomically $ timedOutSTM wd
     (,) r <$> readIORef probes
-
-isAsyncException' :: E.SomeException -> Bool
-isAsyncException' e = isJust (E.fromException e :: Maybe E.SomeAsyncException)
 
 forever' :: IO () -> IO ()
 forever' io = io >> forever' io
