@@ -92,7 +92,9 @@ main = hspec $ do
         it "keeps a task whose peer answers the probe" $ do
             (r, probes) <- probing True
             r `shouldBe` Nothing
-            probes `shouldSatisfy` (>= 2)
+            -- One probe per 0.15 seconds: half of the timeout, then a
+            -- quarter before the answer is looked at.  So 6 in a second.
+            probes `shouldSatisfy` (>= 5)
         it "times out a task whose probe fails" $ do
             wd <- newWatchdog $ Probed $ throwIO $ userError "probe"
             r <- withWatchdog wd (return ()) $
