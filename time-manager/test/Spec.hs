@@ -34,7 +34,7 @@ import qualified Control.Concurrent.STM as STM
 import Control.Exception (AssertionFailed (..), finally, throwIO)
 import qualified Control.Exception as E
 import Control.Monad (forM_, unless, void, when)
-import Data.Maybe (isJust, isNothing)
+import Data.Maybe (isNothing)
 import Data.IORef as I (
     IORef,
     atomicModifyIORef',
@@ -177,8 +177,7 @@ main = hspec $ do
             m <- withThreadManager 1_000_000 $ \tm -> forkManagedResult tm "probe" $ threadDelay 10_000_000
             -- Killed and waited for by then.
             r <- atomically $ pollManagedSTM m
-            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False)) r
-                `shouldBe` Just True
+            maybe (expectationFailure "not ended") (`shouldHaveBeenStoppedBy` isStopped) r
 
         it "hands its waiter someone else's kill as a synchronous exception" $ do
             tm <- newThreadManager
@@ -201,11 +200,7 @@ main = hspec $ do
             threadDelay 50_000
             stopAfter tm (return ()) $ \_ -> return ()
             r <- E.try $ waitManaged m
-            case r of
-                Left e
-                    | Just ManagedThreadStopped <- E.fromException e -> return ()
-                    | otherwise -> expectationFailure $ show e
-                Right () -> expectationFailure "returned"
+            r `shouldHaveBeenStoppedBy` isStopped
 
         it "runs the thread in the caller's masking state" $ do
             tm <- newThreadManager
@@ -237,16 +232,14 @@ main = hspec $ do
             threadDelay 50_000
             stopAfter tm (return ()) $ \_ -> return ()
             r <- Timeout.timeout 1_000_000 $ atomically $ waitManagedSTM m
-            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False)) r
-                `shouldBe` Just True
+            maybe (expectationFailure "not ended") (`shouldHaveBeenStoppedBy` isStopped) r
 
         it "ends a thread the stopped manager does not run" $ do
             tm <- newThreadManager
             stopAfter tm (return ()) $ \_ -> return ()
             m <- forkManagedResult tm "probe" $ return ()
             r <- Timeout.timeout 1_000_000 $ atomically $ waitManagedSTM m
-            fmap (either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False)) r
-                `shouldBe` Just True
+            maybe (expectationFailure "not ended") (`shouldHaveBeenStoppedBy` isStopped) r
 
     describe "ThreadManager, stopped with a grace" $ do
         it "lets a thread waiting for the stop end by itself" $ do
@@ -358,8 +351,7 @@ main = hspec $ do
             t1 <- getMonotonicTimeNSec
             (t1 - t0) `shouldSatisfy` (< 500_000_000)
             r <- atomically $ waitManagedSTM m
-            either (isJust . (E.fromException :: E.SomeException -> Maybe ManagedThreadStopped)) (const False) r
-                `shouldBe` True
+            r `shouldHaveBeenStoppedBy` isStopped
             putMVar release ()
 
         it "does not cut a cleanup short with its kill" $ do
@@ -762,6 +754,15 @@ probing answers = do
 shouldBeRight :: (Eq a, Show a) => Either E.SomeException a -> a -> Expectation
 shouldBeRight (Right x) y = x `shouldBe` y
 shouldBeRight (Left e) _ = expectationFailure $ show e
+
+-- That the thread ended with an exception which satisfies 'p'.
+shouldHaveBeenStoppedBy
+    :: (E.Exception e, Show a) => Either E.SomeException a -> (e -> Bool) -> Expectation
+shouldHaveBeenStoppedBy (Left se) p | Just e <- E.fromException se, p e = return ()
+shouldHaveBeenStoppedBy r _ = expectationFailure $ "not stopped as expected: " ++ show r
+
+isStopped :: ManagedThreadStopped -> Bool
+isStopped ManagedThreadStopped = True
 
 forever' :: IO () -> IO ()
 forever' io = io >> forever' io
