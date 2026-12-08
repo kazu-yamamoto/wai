@@ -153,10 +153,7 @@ main = hspec $ do
             tm <- newThreadManager
             m <- forkManagedResult tm "probe" $ return (42 :: Int)
             r <- atomically $ waitManagedSTM m
-            -- 'SomeException' has no 'Eq', so not 'shouldBe' on 'r'.
-            case r of
-                Right x -> x `shouldBe` 42
-                Left e -> expectationFailure $ show e
+            r `shouldBeRight` 42
             waitUntilAllGoneFor tm 1_000_000 `shouldReturn` True
 
         it "keeps what the thread threw, and does not throw it on" $ do
@@ -216,8 +213,8 @@ main = hspec $ do
             m1 <- E.mask_ $ forkManagedResult tm "probe" E.getMaskingState
             r0 <- atomically $ waitManagedSTM m0
             r1 <- atomically $ waitManagedSTM m1
-            either (const Nothing) Just r0 `shouldBe` Just E.Unmasked
-            either (const Nothing) Just r1 `shouldBe` Just E.MaskedInterruptible
+            r0 `shouldBeRight` E.Unmasked
+            r1 `shouldBeRight` E.MaskedInterruptible
 
         it "tells the thread it runs on" $ do
             tm <- newThreadManager
@@ -232,7 +229,7 @@ main = hspec $ do
             atomically (isNothing <$> pollManagedSTM m) `shouldReturn` True
             putMVar go ()
             r <- atomically $ waitManagedSTM m
-            either (const False) (const True) r `shouldBe` True
+            r `shouldBeRight` ()
 
         it "ends with the kill of the manager stopping" $ do
             tm <- newThreadManager
@@ -760,6 +757,11 @@ probing answers = do
     r <- withWatchdog wd (return ()) $
         Timeout.timeout 1_000_000 $ atomically $ timedOutSTM wd
     (,) r <$> readIORef probes
+
+-- 'shouldBe' on 'Right', as 'SomeException' has no 'Eq'.
+shouldBeRight :: (Eq a, Show a) => Either E.SomeException a -> a -> Expectation
+shouldBeRight (Right x) y = x `shouldBe` y
+shouldBeRight (Left e) _ = expectationFailure $ show e
 
 forever' :: IO () -> IO ()
 forever' io = io >> forever' io
