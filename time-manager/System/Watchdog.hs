@@ -53,7 +53,7 @@
 -- with 'handOver' (or by a 'decide' which answers 'abort'): it stops
 -- deciding anything about the task, and the new owner supervises what
 -- follows with a watchdog of its own. A task should never be watched
--- by two watchdogs at once.
+-- by two watchdogs at the same time.
 --
 -- The watchdog looks at the task at most once per a quarter of the
 -- timeout it is waiting out (capped at one second), so a timeout may fire
@@ -130,7 +130,7 @@ class WatchdogFor a where
     --   is asked about where the task ended up, not about every
     --   step on the way.
     --
-    --   It runs on the watchdog's thread and must return at once: while
+    --   It runs on the watchdog's thread and must return immediately: while
     --   it blocks nothing times out, and 'withWatchdog' cannot return.
     --   A synchronous exception from it times the task out.
     decide :: Maybe (ContextFor a) -> ContextFor a -> IO Action

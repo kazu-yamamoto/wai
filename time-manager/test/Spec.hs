@@ -339,7 +339,7 @@ main = hspec $ do
             waitUntilAllGone tm
             ref `refShouldBe` True
 
-        it "stops at once, a thread which cannot take the kill notwithstanding" $ do
+        it "stops immediately, even with a thread which cannot take the kill" $ do
             tm <- newThreadManager
             ready <- newEmptyMVar
             release <- newEmptyMVar
