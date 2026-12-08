@@ -160,10 +160,13 @@ main = hspec $ do
             waitUntilAllGoneFor tm 1_000_000 `shouldReturn` True
 
         it "keeps what the thread threw, and does not throw it on" $ do
+            let boom = userError "boom"
             tm <- newThreadManager
-            m <- forkManagedResult tm "probe" $ throwIO (userError "boom") >> return ()
+            m <- forkManagedResult tm "probe" $ throwIO boom >> return ()
             r <- atomically $ waitManagedSTM m
-            either (\e -> show e) (const "") r `shouldBe` show (userError "boom")
+            case r of
+                Left e -> E.fromException e `shouldBe` Just boom
+                Right () -> expectationFailure "returned"
 
         it "gives up waiting for a thread which swallows the kill, after the cap" $ do
             t0 <- getMonotonicTimeNSec
